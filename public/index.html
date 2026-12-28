@@ -42,8 +42,13 @@
       <p id="note" role="status"></p>
       <form hidden id="choose">
         <label for="alias">Fictional name</label>
-        <select id="alias"></select
-        ><button id="save">Create local card</button>
+        <div class="dial">
+          <button type="button" id="previous" class="other" aria-label="Previous name">←</button>
+          <select id="alias"></select>
+          <button type="button" id="next" class="other" aria-label="Next name">→</button>
+        </div>
+        <span class="fine" id="selection" role="status"></span>
+        <button id="save">Create local card</button>
         <p id="rename" hidden>
           Changing the name ends both games’ sessions. Your ID stays the same.
         </p>

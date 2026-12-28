@@ -118,3 +118,68 @@ test("reject code, routes, wrong account, missing or modified assets", () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("an update checks an exact public digest plus the prior single version", async () => {
+  const { existing } = await import("../scripts/guard.mjs");
+  const version = crypto.randomUUID(),
+    bytes = render(commit)["build.json"];
+  const env = {
+    PLAYER_PREVIOUS_COMMIT: commit,
+    PLAYER_PREVIOUS_VERSION: version,
+    PLAYER_PREVIOUS_BUILD_SHA256: digest(bytes),
+    PLAYER_COMMIT: "f".repeat(40),
+  };
+  const responses = {
+    subdomain: { enabled: true, previews_enabled: false },
+    settings: {
+      compatibility_date: "2026-10-24",
+      logpush: false,
+      compatibility_flags: [],
+      bindings: [],
+    },
+    deployments: {
+      deployments: [{ versions: [{ version_id: version, percentage: 100 }] }],
+    },
+    ["versions/" + version]: { id: version, resources: { bindings: [] } },
+  };
+  const stub =
+    (patch = {}) =>
+    async (url, init) => {
+      assert.equal(init.method, "GET");
+      assert.equal(init.redirect, "error");
+      if (url === origin + "/build.json") {
+        assert.equal(init.headers, undefined);
+        return new Response(bytes);
+      }
+      const root =
+        "https://api.cloudflare.com/client/v4/accounts/fixture/workers/";
+      const data =
+        url === root + "subdomain"
+          ? { subdomain: "loftwah" }
+          : { ...responses, ...patch }[
+              url.slice((root + "scripts/" + name + "/").length)
+            ];
+      assert(data);
+      return Response.json({ success: true, result: data });
+    };
+  const run = (changes = {}, patch) =>
+    existing("fixture", "placeholder", { ...env, ...changes }, stub(patch));
+  await run();
+  for (const change of [
+    { PLAYER_PREVIOUS_COMMIT: "b".repeat(40) },
+    { PLAYER_PREVIOUS_BUILD_SHA256: "0".repeat(64) },
+    { PLAYER_PREVIOUS_VERSION: "unexpected" },
+    { PLAYER_COMMIT: commit },
+  ])
+    await assert.rejects(run(change));
+  for (const patch of [
+    { subdomain: { enabled: false, previews_enabled: false } },
+    { settings: { ...responses.settings, bindings: [{ type: "d1" }] } },
+    {
+      deployments: {
+        deployments: [{ versions: [{ version_id: version, percentage: 75 }] }],
+      },
+    },
+  ])
+    await assert.rejects(run({}, patch));
+});

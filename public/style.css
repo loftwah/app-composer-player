@@ -90,6 +90,16 @@ code {
   justify-content: space-between;
   text-transform: uppercase;
 }
+.dial {
+  display: grid;
+  grid-template-columns: 46px minmax(0,1fr) 46px;
+  gap: 6px;
+}
+.dial select { min-width: 0; width: 100%; padding-inline: 8px; }
+.dial button { padding: 0; font-size: 1.4rem; }
+.dial button:active { transform: translateY(2px); }
+#selection { display: block; margin: 6px 0; color: var(--mint); }
+#save:disabled { opacity: .65; cursor: default; }
 button,
 select,
 summary {

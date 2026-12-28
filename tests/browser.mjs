@@ -36,7 +36,11 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
     await page.goto(origin);
-    await page.locator("#alias").selectOption("Echo Finch");
+    await page.locator("#previous").click();
+    assert.equal(await page.locator("#alias").inputValue(), "Orbit Wren");
+    await page.locator("#next").click();
+    await page.locator("#next").press("Enter");
+    assert.equal(await page.locator("#alias").inputValue(), "Echo Finch");
     await page.locator("#save").click();
     await page.locator("#manage").waitFor();
     const id = await page.locator("#number").innerText();

@@ -67,10 +67,16 @@ function render() {
     $("decision").hidden = !port || !card || !!session;
     $("rename").hidden = !card;
     $("save").textContent = card ? "Change name" : "Create local card";
-    if (!card) return;
+    if (!card) {
+      showSelection();
+      return;
+    }
     $("name").textContent = card.name;
     $("number").textContent = card.id;
-    if (changed) $("alias").value = card.name;
+    if (changed) {
+      $("alias").value = card.name;
+      showSelection();
+    }
     const buttons = [];
     for (const [id, label] of Object.entries(games)) {
       const grant = card.links[id];
@@ -208,6 +214,20 @@ function connect(event) {
   render();
 }
 for (const name of names) $("alias").add(new Option(name, name));
+function showSelection() {
+  const alias = $("alias");
+  const label = alias.value + " · " + (alias.selectedIndex + 1) + " of " + names.length;
+  if ($("selection").textContent !== label) $("selection").textContent = label;
+  $("save").disabled = !!card && card.name === alias.value;
+}
+$("alias").onchange = showSelection;
+for (const [id, step] of [["previous", -1], ["next", 1]]) {
+  $(id).onclick = () => {
+    const alias = $("alias");
+    alias.selectedIndex = (alias.selectedIndex + step + names.length) % names.length;
+    showSelection();
+  };
+}
 $("choose").onsubmit = (e) => {
   e.preventDefault();
   if (
