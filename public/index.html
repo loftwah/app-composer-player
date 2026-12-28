@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Player · Arcade card</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/player.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="/mark.svg" alt="" width="38" height="38" />Player
+        <small>Device demo</small>
+      </header>
+      <h1 id="title">Your arcade card</h1>
+      <p id="intro">
+        Pick a fictional name for Guess the Year and Arcade Wars. Each game asks
+        separately.
+      </p>
+      <noscript
+        >Turn on JavaScript to use a player card. You can also keep playing as a
+        guest.</noscript
+      >
+      <section id="card" hidden>
+        <div class="label">Player one <span>Local only</span></div>
+        <h2 id="name"></h2>
+        <code id="number"></code>
+      </section>
+      <div id="decision" hidden>
+        <p>
+          Share only the name and ID above with <strong id="game"></strong> on
+          composer.loftwah.com for up to 15 minutes. Keep this window open.
+          Linking replaces any previous session for this game. Scores and saves
+          stay in the game.
+        </p>
+        <button id="allow">Share card</button>
+        <button id="deny" class="other">Stay a guest</button>
+      </div>
+      <p id="note" role="status"></p>
+      <form hidden id="choose">
+        <label for="alias">Fictional name</label>
+        <select id="alias"></select
+        ><button id="save">Create local card</button>
+        <p id="rename" hidden>
+          Changing the name ends both games’ sessions. Your ID stays the same.
+        </p>
+      </form>
+      <section hidden id="manage">
+        <h2>Game access windows</h2>
+        <div id="links"></div>
+        <button id="logout" class="other">Sign out of both games</button>
+        <details>
+          <summary>Export or delete this card</summary>
+          <p>
+            Only this browser profile has the card. Anyone using it can manage
+            the card. The JSON copy contains your fictional name and ID. It
+            cannot restore a session or sign you in. Clearing site data or
+            deleting the card loses its ID permanently.
+          </p>
+          <button id="export" class="other">Export JSON</button>
+          <button class="other" id="delete">Delete card</button>
+        </details>
+      </section>
+      <p class="fine">
+        No signup or real names. The card works only here, in this browser. It
+        gives no access to other accounts. If you share this device, sign out
+        when you finish.
+      </p>
+    </main>
+  </body>
+</html>
