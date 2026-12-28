@@ -40,6 +40,10 @@
         <button id="deny" class="other">Stay a guest</button>
       </div>
       <p id="note" role="status"></p>
+      <section id="preview" hidden aria-label="Card preview">
+        <div class="label">Preview <span>Not saved</span></div>
+        <h2 id="preview-name"></h2>
+      </section>
       <form hidden id="choose">
         <label for="alias">Fictional name</label>
         <div class="dial">
@@ -54,7 +58,7 @@
         </p>
       </form>
       <section hidden id="manage">
-        <h2>Game access windows</h2>
+        <h2>Game access</h2>
         <div id="links"></div>
         <button id="logout" class="other">Sign out of both games</button>
         <details>

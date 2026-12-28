@@ -47,7 +47,7 @@ function unavailable() {
   end(
     "The card is unavailable. Keep playing as a guest. Check site storage before trying again.",
   );
-  for (const id of ["manage", "choose", "card"]) $(id).hidden = true;
+  for (const id of ["manage", "choose", "card", "preview"]) $(id).hidden = true;
 }
 function render() {
   try {
@@ -63,6 +63,7 @@ function render() {
     const changed = card?.revision !== updated?.revision;
     card = updated;
     $("card").hidden = $("manage").hidden = !card;
+    $("preview").hidden = !!card;
     $("choose").hidden = false;
     $("decision").hidden = !port || !card || !!session;
     $("rename").hidden = !card;
@@ -91,10 +92,11 @@ function render() {
       b.onclick = () => update("unlink", revision, id);
       div.append(
         label +
-          " · until " +
+          " · access ends at " +
           new Date(grant.start + duration).toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",
+            second: "2-digit",
           }),
         b,
       );
@@ -105,7 +107,7 @@ function render() {
     if ($("links").dataset.key !== signature) {
       $("links").dataset.key = signature;
       $("links").replaceChildren(
-        ...(buttons.length ? buttons : ["No current grants."]),
+        ...(buttons.length ? buttons : ["No games have access to this card."]),
       );
     }
     $("logout").hidden = !buttons.length;
@@ -216,6 +218,8 @@ function connect(event) {
 for (const name of names) $("alias").add(new Option(name, name));
 function showSelection() {
   const alias = $("alias");
+  if (!card && $("preview-name").textContent !== alias.value)
+    $("preview-name").textContent = alias.value;
   const label = alias.value + " · " + (alias.selectedIndex + 1) + " of " + names.length;
   if ($("selection").textContent !== label) $("selection").textContent = label;
   $("save").disabled = !!card && card.name === alias.value;

@@ -41,8 +41,11 @@ try {
     await page.locator("#next").click();
     await page.locator("#next").press("Enter");
     assert.equal(await page.locator("#alias").inputValue(), "Echo Finch");
+    assert.equal(await page.locator("#preview-name").innerText(), "Echo Finch");
+    assert.equal(await page.locator("#card").isVisible(), false);
     await page.locator("#save").click();
     await page.locator("#manage").waitFor();
+    assert.equal(await page.locator("#preview").isVisible(), false);
     const id = await page.locator("#number").innerText();
     await page.reload();
     await page.locator("#card").waitFor();
