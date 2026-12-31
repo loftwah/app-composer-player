@@ -93,7 +93,7 @@ test("reject code, routes, wrong account, missing or modified assets", () => {
     write(
       "config.json",
       JSON.stringify({
-        producer: { name: "cf", version: "1.1.0" },
+        producer: { name: "cf", version: "1.4.0" },
         settings: { accountId: "test" },
         buildContext: { isPreview: false, mode: "production" },
       }),
