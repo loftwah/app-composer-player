@@ -12,19 +12,40 @@ import {
   profile,
   duration,
 } from "./model.mjs";
-const $ = (id) => document.getElementById(id);
+/** @param {string} id */
+function $(id) {
+  const element = document.getElementById(id);
+  if (!element) throw Error("Missing card control");
+  return element;
+}
+function controls() {
+  const alias = $("alias");
+  const save = $("save");
+  if (
+    !(alias instanceof HTMLSelectElement) ||
+    !(save instanceof HTMLButtonElement)
+  )
+    throw Error("Missing card controls");
+  return { alias, save };
+}
+const { alias, save } = controls();
 const key = "arcade.card.1";
 const game = location.hash.slice(1);
+/** @type {Window | null} */
 const parentWindow = window.opener;
-const invited = !!parentWindow && Object.hasOwn(games, game);
+const gameName = Object.entries(games).find(([id]) => id === game)?.[1];
 const build = "__PLAYER_SOURCE__";
 const proof = crypto.randomUUID();
 const deadline = Date.now() + 120000;
-let card,
-  port,
-  challenge,
-  session,
-  ended = false;
+/** @type {import("./model.mjs").Card | null} */
+let card = null;
+/** @type {MessagePort | null} */
+let port = null;
+/** @type {string} */
+let challenge;
+/** @type {import("./model.mjs").Session | null} */
+let session = null;
+let ended = false;
 const now = () => Date.now();
 const read = () => {
   const raw = localStorage.getItem(key);
@@ -32,6 +53,7 @@ const read = () => {
   if (raw.length > 2048) throw Error();
   return checked(JSON.parse(raw));
 };
+/** @param {string} text */
 function end(text) {
   ended = true;
   if (port) {
@@ -57,7 +79,7 @@ function render() {
       (!updated ||
         updated.id !== session.id ||
         !usable(updated.links[game], now()) ||
-        updated.links[game].token !== session.token)
+        updated.links[game]?.token !== session.token)
     )
       end("This session ended. Return to your game to play as a guest.");
     const changed = card?.revision !== updated?.revision;
@@ -67,7 +89,7 @@ function render() {
     $("choose").hidden = false;
     $("decision").hidden = !port || !card || !!session;
     $("rename").hidden = !card;
-    $("save").textContent = card ? "Change name" : "Create local card";
+    save.textContent = card ? "Change name" : "Create local card";
     if (!card) {
       showSelection();
       return;
@@ -75,9 +97,10 @@ function render() {
     $("name").textContent = card.name;
     $("number").textContent = card.id;
     if (changed) {
-      $("alias").value = card.name;
+      alias.value = card.name;
       showSelection();
     }
+    /** @type {HTMLDivElement[]} */
     const buttons = [];
     for (const [id, label] of Object.entries(games)) {
       const grant = card.links[id];
@@ -115,8 +138,13 @@ function render() {
     unavailable();
   }
 }
+/**
+ * @param {"create" | "rename" | "link" | "unlink" | "logout" | "delete"} action
+ * @param {string | undefined} revision
+ * @param {string} [id]
+ */
 async function update(action, revision, id) {
-  const name = $("alias").value;
+  const name = alias.value;
   try {
     await navigator.locks.request(key, () => {
       const latest = read();
@@ -128,7 +156,12 @@ async function update(action, revision, id) {
       }
       if (
         action === "link" &&
-        (!port || ended || session || now() >= deadline || parentWindow.closed)
+        (!port ||
+          ended ||
+          session ||
+          now() >= deadline ||
+          !parentWindow ||
+          parentWindow.closed)
       )
         return end("Return to the game and ask again.");
       const next = latest
@@ -140,26 +173,28 @@ async function update(action, revision, id) {
       if (next) localStorage.setItem(key, JSON.stringify(next));
       else localStorage.removeItem(key);
       if (read()?.revision !== next?.revision) throw Error();
-      $("note").textContent =
-        {
-          create: "Card saved in this browser.",
-          rename: "Name updated. Game sessions ended.",
-          logout: "Signed out. The card stays in this browser.",
-          delete: "Card deleted.",
-          unlink: "Game disconnected.",
-        }[action] ?? "";
+      $("note").textContent = {
+        link: "",
+        create: "Card saved in this browser.",
+        rename: "Name updated. Game sessions ended.",
+        logout: "Signed out. The card stays in this browser.",
+        delete: "Card deleted.",
+        unlink: "Game disconnected.",
+      }[action];
       if (action === "link") {
+        const grant = next?.links[game];
+        if (!next || !grant || !port) throw Error();
         session = {
           id: next.id,
           game,
-          token: next.links[game].token,
+          token: grant.token,
           seq: 0,
           challenge,
         };
         port.postMessage({ v, game, challenge, op: "accepted" });
         $("note").textContent =
           "Linked. Switch back to " +
-          games[game] +
+          gameName +
           " to play. Leave this window open.";
       }
       render();
@@ -181,6 +216,7 @@ function drop() {
     unavailable();
   }
 }
+/** @param {MessageEvent<unknown>} event */
 function receive({ data }) {
   try {
     if (!session || !port) return drop();
@@ -192,11 +228,13 @@ function receive({ data }) {
     unavailable();
   }
 }
+/** @param {MessageEvent<unknown>} event */
 function connect(event) {
   if (
     ended ||
     port ||
-    !invited ||
+    !gameName ||
+    !parentWindow ||
     now() >= deadline ||
     !request(event, parentWindow, game, proof)
   )
@@ -205,30 +243,30 @@ function connect(event) {
   port = event.ports[0];
   port.onmessage = receive;
   port.onmessageerror = drop;
-  $("title").textContent = games[game];
+  $("title").textContent = gameName;
   $("intro").textContent =
     "Use a fictional card for " +
     (game === "arcade-wars"
       ? "player one. The second player stays a guest."
       : "this round. Your answers stay in the game.");
-  $("game").textContent = games[game];
+  $("game").textContent = gameName;
   $("note").textContent = "";
   render();
 }
-for (const name of names) $("alias").add(new Option(name, name));
+for (const name of names) alias.add(new Option(name, name));
 function showSelection() {
-  const alias = $("alias");
   if (!card && $("preview-name").textContent !== alias.value)
     $("preview-name").textContent = alias.value;
-  const label = alias.value + " · " + (alias.selectedIndex + 1) + " of " + names.length;
+  const label =
+    alias.value + " · " + (alias.selectedIndex + 1) + " of " + names.length;
   if ($("selection").textContent !== label) $("selection").textContent = label;
-  $("save").disabled = !!card && card.name === alias.value;
+  save.disabled = !!card && card.name === alias.value;
 }
-$("alias").onchange = showSelection;
-for (const [id, step] of [["previous", -1], ["next", 1]]) {
+alias.onchange = showSelection;
+for (const [id, step] of Object.entries({ previous: -1, next: 1 })) {
   $(id).onclick = () => {
-    const alias = $("alias");
-    alias.selectedIndex = (alias.selectedIndex + step + names.length) % names.length;
+    alias.selectedIndex =
+      (alias.selectedIndex + step + names.length) % names.length;
     showSelection();
   };
 }
@@ -236,8 +274,7 @@ $("choose").onsubmit = (e) => {
   e.preventDefault();
   if (
     card &&
-    ($("alias").value === card.name ||
-      !confirm("Change name and end all sessions?"))
+    (alias.value === card.name || !confirm("Change name and end all sessions?"))
   )
     return;
   update(card ? "rename" : "create", card?.revision);
@@ -278,11 +315,14 @@ else {
   addEventListener("pagehide", drop);
   addEventListener("pageshow", render);
   setInterval(() => {
-    if (port && (parentWindow.closed || (!session && now() >= deadline)))
+    if (
+      port &&
+      (!parentWindow || parentWindow.closed || (!session && now() >= deadline))
+    )
       drop();
     render();
   }, 3000);
-  if (invited) {
+  if (parentWindow && gameName) {
     addEventListener("message", connect);
     parentWindow.postMessage({ v, game, op: "ready", proof, build }, origin);
   }
